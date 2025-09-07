@@ -1,12 +1,9 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, UploadedFile, UseGuards, } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UseGuards, } from '@nestjs/common';
 import { PaintingService } from './painting.service';
 import { CreatePaintingDto } from './dto/create-painting.dto';
 import { UpdatePaintingDto } from './dto/update-painting.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
-import { AuthGuard } from 'src/guards/auth.guard';
-import { Public } from 'src/decorators/public.decorator';
+import { AuthGuard } from 'guards/auth.guard';
+import { Images, Public } from '@decorators';
 interface Order {
     name: string;
     lastName: string;
@@ -27,30 +24,14 @@ export class PaintingController {
     constructor(private readonly paintingService: PaintingService) { }
 
     @Post()
-    @UseInterceptors(
-        FileInterceptor('uploadImage', {
-            storage: diskStorage({
-                destination: 'public/imgs/paintings',
-                filename: async (req, file, callback) => {
-                    const randomName = Array(32)
-                        .fill(null)
-                        .map(() => Math.round(Math.random() * 16).toString(16))
-                        .join('');
-                    return callback(
-                        null,
-                        `${randomName}${extname(file.originalname)}`,
-                    );
-                },
-            }),
-        }),
-    )
+    @Images('imgs/paintings')
     async create(
-        @UploadedFile() file: Express.Multer.File,
+        @UploadedFile() files: Express.Multer.File[],
         @Body() createPaintingDto: CreatePaintingDto,
     ) {
         return await this.paintingService.create(
             createPaintingDto,
-            file.filename,
+            files['uploadImage[]'][0].filename,
         );
     }
     @Public()
@@ -81,29 +62,13 @@ export class PaintingController {
     }
 
     @Patch(':id')
-    @UseInterceptors(
-        FileInterceptor('uploadImage', {
-            storage: diskStorage({
-                destination: 'public/imgs/paintings',
-                filename: async (req, file, callback) => {
-                    const randomName = Array(32)
-                        .fill(null)
-                        .map(() => Math.round(Math.random() * 16).toString(16))
-                        .join('');
-                    return callback(
-                        null,
-                        `${randomName}${extname(file.originalname)}`,
-                    );
-                },
-            }),
-        }),
-    )
+    @Images('imgs/paintings')
     async update(
         @Param('id') id: number,
         @Body() updatePaintingDto: UpdatePaintingDto,
-        @UploadedFile() file: Express.Multer.File,
+        @UploadedFile() files: Express.Multer.File[],
     ) {
-        file ? (updatePaintingDto.imgPath = file.filename) : null;
+        files ? (updatePaintingDto.imgPath = files['uploadImage[]'][0].filename) : null;
         return await this.paintingService.update(id, updatePaintingDto);
     }
 

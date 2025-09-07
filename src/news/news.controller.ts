@@ -5,36 +5,20 @@ import { UpdateNewsDto } from './dto/update-news.dto';
 import { FileInterceptor } from '@nestjs/platform-express';
 import { diskStorage } from 'multer';
 import { extname } from 'path';
-import { AuthGuard } from 'src/guards/auth.guard';
-import { Public } from 'src/decorators/public.decorator';
+import { AuthGuard } from 'guards/auth.guard';
+import { Images, Public } from '@decorators';
 @UseGuards(AuthGuard)
 @Controller('news')
 export class NewsController {
     constructor(private readonly newsService: NewsService) { }
 
     @Post()
-    @UseInterceptors(
-        FileInterceptor('uploadImage', {
-            storage: diskStorage({
-                destination: 'public/imgs/news',
-                filename: async (req, file, callback) => {
-                    const randomName = Array(32)
-                        .fill(null)
-                        .map(() => Math.round(Math.random() * 16).toString(16))
-                        .join('');
-                    return callback(
-                        null,
-                        `${randomName}${extname(file.originalname)}`,
-                    );
-                },
-            }),
-        }),
-    )
+    @Images('imgs/news')
     create(
-        @UploadedFile() file: Express.Multer.File,
+        @UploadedFile() files: Express.Multer.File[],
         @Body() createNewsDto: CreateNewsDto,
     ) {
-        file ? (createNewsDto.poster = file.filename) : null;
+        files ? (createNewsDto.poster = files['uploadImage[]'][0].filename) : null;
         return this.newsService.create(createNewsDto);
     }
     @Public()
@@ -49,29 +33,13 @@ export class NewsController {
     }
 
     @Patch(':id')
-    @UseInterceptors(
-        FileInterceptor('uploadImage', {
-            storage: diskStorage({
-                destination: 'public/imgs/news',
-                filename: async (req, file, callback) => {
-                    const randomName = Array(32)
-                        .fill(null)
-                        .map(() => Math.round(Math.random() * 16).toString(16))
-                        .join('');
-                    return callback(
-                        null,
-                        `${randomName}${extname(file.originalname)}`,
-                    );
-                },
-            }),
-        }),
-    )
+    @Images('imgs/news')
     update(
         @Param('id') id: number,
         @Body() updateNewsDto: UpdateNewsDto,
-        @UploadedFile() file: Express.Multer.File,
+        @UploadedFile() files: Express.Multer.File[],
     ) {
-        file ? (updateNewsDto.poster = file.filename) : null;
+        files ? (updateNewsDto.poster = files['uploadImage[]'][0].filename) : null;
         return this.newsService.update(id, updateNewsDto);
     }
 

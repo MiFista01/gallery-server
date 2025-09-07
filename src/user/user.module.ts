@@ -1,14 +1,18 @@
 import { Module } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
-import { User } from './entities/user.entity';
-import { JwtModule } from '@nestjs/jwt';
+import  User  from './entities/user.entity';
 import { SequelizeModule } from '@nestjs/sequelize';
-import { JwtService } from 'src/services/jwt.service';
 
 @Module({
-    imports: [SequelizeModule.forFeature([User]), JwtModule],
+    imports: [
+        SequelizeModule.forFeature([
+            User,
+        ])],
     controllers: [UserController],
-    providers: [UserService, JwtService],
+    providers: [UserService],
+    exports: [
+        UserService,
+    ],
 })
 export class UserModule {}

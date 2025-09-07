@@ -1,43 +1,42 @@
-import { Module } from '@nestjs/common';
+import { ServeStaticModule, ServeStaticModuleOptions } from '@nestjs/serve-static';
+import { BackgroundImgModule } from './background-img/background-img.module';
+import { EjsAdapter } from '@nestjs-modules/mailer/dist/adapters/ejs.adapter';
+import { ConfigModule, ConfigService } from '@nestjs/config';
+import { PaintingModule } from './painting/painting.module';
+import { SequelizeModule } from '@nestjs/sequelize';
+import { NewsModule } from './news/news.module';
+import { UserModule } from './user/user.module';
+import { MailerModule } from '@nestjs-modules/mailer';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { ServeStaticModule } from '@nestjs/serve-static';
-import { join } from 'path';
+import { JwtModule, JwtService } from '@nestjs/jwt';
+import { Module } from '@nestjs/common';
+import * as path from 'path';
 import { Dialect } from 'sequelize';
-import * as dotenv from 'dotenv';
-import { SequelizeModule } from '@nestjs/sequelize';
-import { BackgroundImgModule } from './background-img/background-img.module';
-import { BackgroundImg } from './background-img/entities/background-img.entity';
-import { PaintingModule } from './painting/painting.module';
-import { Painting } from './painting/entities/painting.entity';
-import { NewsModule } from './news/news.module';
-import { News } from './news/entities/news.entity';
-import { UserModule } from './user/user.module';
-import { User } from './user/entities/user.entity';
-import { JwtService } from './services/jwt.service';
-import { JwtModule } from '@nestjs/jwt';
-import { MailerModule } from '@nestjs-modules/mailer';
-import { EjsAdapter } from '@nestjs-modules/mailer/dist/adapters/ejs.adapter';
-import * as path from 'path'; 
-dotenv.config();
+import { AuthModule } from 'auth/auth.module';
+
 @Module({
     imports: [
-        ServeStaticModule.forRoot({
-            rootPath: join(__dirname, '..', 'public'),
-            serveRoot: `/${process.env.API_NAME}/static`,
+        ServeStaticModule.forRootAsync({
+            imports: [ConfigModule],
+            useFactory: (configService: ConfigService): ServeStaticModuleOptions[] => [{
+                rootPath: path.join(__dirname, '..', 'public'),
+                serveRoot: `/${configService.get<string>("API_NAME")}/static`,
+            }],
+            inject: [ConfigService]
         }),
         SequelizeModule.forRootAsync({
-            useFactory: () => ({
-                dialect: process.env.DB_TYPE as Dialect,
-                host: process.env.DB_HOST,
-                username: process.env.DB_USER,
-                password: process.env.DB_PASS,
-                database: process.env.DB_NAME_PRODUCTION,
+            imports: [ConfigModule],
+            useFactory: (configService: ConfigService) => ({
+                dialect: 'mariadb',
+                host: "MariaDB-11.2",
+                username: "root",
+                password: configService.get<string>("DB_PASS"),
+                database: configService.get<string>("DB_NAME"),
                 synchronize: true,
-                autoLoadModels: true,
-                models: [BackgroundImg, Painting, News, User],
-                sync: { force: false, alter: true },
+                models: [__dirname + "/**/*.entity{.ts,.js}"],
             }),
+            inject: [ConfigService]
         }),
         MailerModule.forRoot({
             transport: {
@@ -56,13 +55,37 @@ dotenv.config();
                 adapter: new EjsAdapter(),
             },
         }),
+        MailerModule.forRootAsync({
+            imports: [ConfigModule],
+            useFactory: (configService: ConfigService) => ({
+                transport: {
+                    service: configService.get<string>('MAIL_SERVICE'),
+                    port: configService.get<number>('MAIL_PORT'),
+                    auth: {
+                        user: configService.get<string>('MAIL_USER'),
+                        pass: configService.get<string>('MAIL_PASS'),
+                    },
+                },
+                defaults: {
+                    from: `<${configService.get<string>('MAIL_USER')}>`,
+                },
+                template: {
+                    dir: path.resolve(__dirname, '../templates'),
+                    adapter: new EjsAdapter(),
+                },
+            }),
+            inject: [ConfigService],
+        }),
         BackgroundImgModule,
         PaintingModule,
         NewsModule,
+        AuthModule,
         UserModule,
-        JwtModule,
     ],
     controllers: [AppController],
-    providers: [AppService, JwtService],
+    providers: [
+        AppService,
+        JwtService,
+    ],
 })
-export class AppModule {}
+export class AppModule { }

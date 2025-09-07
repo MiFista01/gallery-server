@@ -1,7 +1,7 @@
 import { Column, Model, Table } from 'sequelize-typescript';
 
 @Table
-export class News extends Model {
+export default class News extends Model {
     @Column
     title: string;
 

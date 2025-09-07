@@ -1,19 +1,22 @@
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import * as cookieParser from 'cookie-parser';
-import * as dotenv from 'dotenv';
 import { UserService } from './user/user.service';
-dotenv.config();
+import { ConfigService } from '@nestjs/config';
+
 async function bootstrap() {
     const app = await NestFactory.create(AppModule);
-    app.setGlobalPrefix(process.env.API_NAME);
-    global.appRoot = __dirname;
+    const configService = app.get(ConfigService);
+    app.setGlobalPrefix(configService.get<string>("API_NAME"))
+
     app.use(cookieParser());
+
     app.enableCors({
-        origin: process.env.FRONT_URL, // Разрешить запросы от этого источника
+        origin: [configService.get<string>("FRONT_URL")],
         methods: 'GET,HEAD,PUT,PATCH,POST,DELETE',
         credentials: true,
     });
+    
     app.get(UserService).initUser();
     await app.listen(4000);
 }

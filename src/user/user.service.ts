@@ -1,19 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { CreateUserDto } from './dto/create-user.dto';
 import { UpdateUserDto } from './dto/update-user.dto';
-import { User } from './entities/user.entity';
+import  User  from './entities/user.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import * as argon2 from 'argon2';
 import * as fs from 'fs';
-import { Response } from 'express';
-import { Op } from 'sequelize';
-import { JwtService } from 'src/services/jwt.service';
 @Injectable()
 export class UserService {
     constructor(
         @InjectModel(User)
         private readonly user: typeof User,
-        private jwt: JwtService,
     ) {}
     async initUser() {
         this.user.findOrCreate({
@@ -64,29 +60,5 @@ export class UserService {
     }
     remove(id: number) {
         return `This action removes a #${id} user`;
-    }
-    async login(res:Response, body:any){
-        const user = await this.findOneByPayload({
-            [Op.or]: [{ name: body.user }, { email: body.user }],
-        });
-        if (!user) {
-            res.status(403).send({ field: 1 });
-            return null;
-        }
-        const passwordStatus = await argon2.verify(
-            user.password,
-            body.password,
-        );
-        if (!passwordStatus) {
-            res.status(403).send({ field: 2 });
-            return null;
-        }
-        const token = this.jwt.generateToken(
-            { sub: user.id, username: user.name },
-            process.env.TOKEN_EXPIRATION,
-        );
-        res.cookie('token', token, { httpOnly: true });
-        res.status(200).send({ status: true });
-        return null;
     }
 }

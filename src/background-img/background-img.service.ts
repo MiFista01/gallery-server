@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { UpdateBackgroundImgDto } from './dto/update-background-img.dto';
-import { BackgroundImg } from './entities/background-img.entity';
+import  BackgroundImg  from './entities/background-img.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import * as fs from 'fs';
 @Injectable()
@@ -9,11 +9,13 @@ export class BackgroundImgService {
         @InjectModel(BackgroundImg)
         private readonly backgroundImg: typeof BackgroundImg,
     ) {}
-    async create(file: Express.Multer.File) {
-        return await this.backgroundImg.create({
-            path: file.filename,
-            status: false,
-        });
+    async create(files: Express.Multer.File[]) {
+        for (let img of files['uploadImage[]']) {
+            await this.backgroundImg.create({
+                path: img.filename,
+                status: false,
+            })
+        }
     }
 
     findAll(where?: any) {

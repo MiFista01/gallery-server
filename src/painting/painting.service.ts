@@ -1,10 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { CreatePaintingDto } from './dto/create-painting.dto';
 import { UpdatePaintingDto } from './dto/update-painting.dto';
-import { Painting } from './entities/painting.entity';
+import  Painting  from './entities/painting.entity';
 import { InjectModel } from '@nestjs/sequelize';
 import * as fs from 'fs';
-import * as path from 'path';
 import { MailerService } from '@nestjs-modules/mailer';
 interface Order {
     name: string;
@@ -92,7 +91,6 @@ export class PaintingService {
             },
         });
         await painting.increment('orderCount', { by: 1 });
-        console.log(painting)
         return [true, 'Tellimus edukalt vastu võetud'];
     }
 }
