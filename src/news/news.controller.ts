@@ -1,21 +1,17 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UseInterceptors, UploadedFile, UseGuards, } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UploadedFiles, } from '@nestjs/common';
 import { NewsService } from './news.service';
 import { CreateNewsDto } from './dto/create-news.dto';
 import { UpdateNewsDto } from './dto/update-news.dto';
-import { FileInterceptor } from '@nestjs/platform-express';
-import { diskStorage } from 'multer';
-import { extname } from 'path';
-import { AuthGuard } from 'guards/auth.guard';
-import { Images, Public } from '@decorators';
-@UseGuards(AuthGuard)
+import { Files, ParamDto, Public } from '@decorators';
+import { ParamsNumbDto } from 'src/configs/dtos/params.dto';
 @Controller('news')
 export class NewsController {
     constructor(private readonly newsService: NewsService) { }
 
     @Post()
-    @Images('imgs/news')
+    @Files('news', 'news')
     create(
-        @UploadedFile() files: Express.Multer.File[],
+        @UploadedFiles() files: Express.Multer.File[],
         @Body() createNewsDto: CreateNewsDto,
     ) {
         files ? (createNewsDto.poster = files['uploadImage[]'][0].filename) : null;
@@ -28,14 +24,14 @@ export class NewsController {
     }
     @Public()
     @Get(':id')
-    async findOne(@Param('id') id: number) {
-        return await this.newsService.findOne(id);
+    async findOne(@ParamDto(ParamsNumbDto, 'id') id: number) {
+        return await this.newsService.findOne({ id });
     }
 
     @Patch(':id')
-    @Images('imgs/news')
+    @Files('news', 'news')
     update(
-        @Param('id') id: number,
+        @ParamDto(ParamsNumbDto, 'id') id: number,
         @Body() updateNewsDto: UpdateNewsDto,
         @UploadedFile() files: Express.Multer.File[],
     ) {
@@ -44,7 +40,7 @@ export class NewsController {
     }
 
     @Delete(':id')
-    remove(@Param('id') id: number) {
+    remove(@ParamDto(ParamsNumbDto, 'id') id: number) {
         return this.newsService.remove(id);
     }
 }

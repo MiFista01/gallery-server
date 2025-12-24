@@ -1,9 +1,10 @@
-import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, UseGuards, } from '@nestjs/common';
+import { Controller, Get, Post, Body, Patch, Param, Delete, UploadedFile, ParseIntPipe, } from '@nestjs/common';
 import { PaintingService } from './painting.service';
 import { CreatePaintingDto } from './dto/create-painting.dto';
 import { UpdatePaintingDto } from './dto/update-painting.dto';
-import { AuthGuard } from 'guards/auth.guard';
-import { Images, Public } from '@decorators';
+import { ParamDto, Public } from '@decorators';
+import { Files } from 'src/decorators/files.decorator';
+import { ParamsNumbDto } from 'src/configs/dtos/params.dto';
 interface Order {
     name: string;
     lastName: string;
@@ -18,18 +19,17 @@ interface FullOrder {
     order: Order;
     painting: UpdatePaintingDto;
 }
-@UseGuards(AuthGuard)
 @Controller('painting')
 export class PaintingController {
     constructor(private readonly paintingService: PaintingService) { }
 
     @Post()
-    @Images('imgs/paintings')
+    @Files('paintings', 'painting')
     async create(
-        @UploadedFile() files: Express.Multer.File[],
         @Body() createPaintingDto: CreatePaintingDto,
+        @UploadedFile() files: Express.Multer.File[],
     ) {
-        return await this.paintingService.create(
+        return await this.paintingService.createPaining(
             createPaintingDto,
             files['uploadImage[]'][0].filename,
         );
@@ -37,18 +37,24 @@ export class PaintingController {
     @Public()
     @Get('last-added')
     async findLastAdded() {
-        return await this.paintingService.findAll({
-            order: [['id', 'DESC']],
-            limit: 4,
-        });
+        return await this.paintingService.findAllBySearch(
+            undefined,
+            undefined,
+            { limit: 4, page: 1 },
+            [{ field: 'id', order: 'DESC' }],
+            undefined
+        );
     }
     @Public()
     @Get('popular')
     async findMostPopular() {
-        return await this.paintingService.findAll({
-            order: [['orderCount', 'DESC']],
-            limit: 4,
-        });
+        return await this.paintingService.findAllBySearch(
+            undefined,
+            undefined,
+            { limit: 4, page: 1 },
+            [{ field: 'orderCount', order: 'DESC' }],
+            undefined
+        );
     }
     @Public()
     @Get()
@@ -57,30 +63,33 @@ export class PaintingController {
     }
     @Public()
     @Get(':id')
-    findOne(@Param('id') id: number) {
-        return this.paintingService.findOne(id);
+    findOne(@ParamDto(ParamsNumbDto, 'id') id: number) {
+        return this.paintingService.findOne({ id });
     }
 
     @Patch(':id')
-    @Images('imgs/paintings')
+    @Files('paintings', 'painting')
     async update(
-        @Param('id') id: number,
+        @ParamDto(ParamsNumbDto, 'id') id: number,
         @Body() updatePaintingDto: UpdatePaintingDto,
         @UploadedFile() files: Express.Multer.File[],
     ) {
         files ? (updatePaintingDto.imgPath = files['uploadImage[]'][0].filename) : null;
-        return await this.paintingService.update(id, updatePaintingDto);
+        return await this.paintingService.updatePainting(
+            id,
+            updatePaintingDto
+        );
     }
 
     @Delete(':id')
-    remove(@Param('id') id: number) {
+    remove(@ParamDto(ParamsNumbDto, 'id') id: number) {
         return this.paintingService.remove(id);
     }
 
-    @Public()
-    @Post('order')
-    async order(@Body() body: FullOrder) {
-        const result = await this.paintingService.sendOrder(body);
-        return { status: result[0], message: result[1] };
-    }
+    // @Public()
+    // @Post('order')
+    // async order(@Body() body: FullOrder) {
+    //     const result = await this.paintingService.sendOrder(body);
+    //     return { status: result[0], message: result[1] };
+    // }
 }

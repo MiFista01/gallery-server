@@ -3,17 +3,24 @@ import { BackgroundImgModule } from './background-img/background-img.module';
 import { EjsAdapter } from '@nestjs-modules/mailer/dist/adapters/ejs.adapter';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { PaintingModule } from './painting/painting.module';
-import { SequelizeModule } from '@nestjs/sequelize';
 import { NewsModule } from './news/news.module';
 import { UserModule } from './user/user.module';
 import { MailerModule } from '@nestjs-modules/mailer';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
-import { JwtModule, JwtService } from '@nestjs/jwt';
 import { Module } from '@nestjs/common';
 import * as path from 'path';
-import { Dialect } from 'sequelize';
-import { AuthModule } from 'auth/auth.module';
+import { AuthModule } from './auth/auth.module';
+import { DbModule } from './db/db.module';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { APP_GUARD } from '@nestjs/core';
+import { CacheInterceptor, LoggingInterceptor } from '@interceptors';
+import { DBQueryFilter, GlobalErrorsFilter, MulterFilter, ThrottlerLogFilter } from '@filters';
+import { AuthGuard } from './guards/auth.guard';
+import { ThrottlerGuard, ThrottlerModule, ThrottlerOptions } from '@nestjs/throttler';
+import { ScheduleModule } from '@nestjs/schedule';
+import { LoggerModule } from './logger/logger.module';
+import { BusinessValidationModule, CacheModule } from '@utils';
 
 @Module({
     imports: [
@@ -25,36 +32,22 @@ import { AuthModule } from 'auth/auth.module';
             }],
             inject: [ConfigService]
         }),
-        SequelizeModule.forRootAsync({
+        // Schedule module for cron jobs
+        ScheduleModule.forRoot(),
+        // Load configuration settings globally
+        ConfigModule.forRoot({
+            isGlobal: true
+        }),
+        ThrottlerModule.forRootAsync({
             imports: [ConfigModule],
-            useFactory: (configService: ConfigService) => ({
-                dialect: 'mariadb',
-                host: "MariaDB-11.2",
-                username: "root",
-                password: configService.get<string>("DB_PASS"),
-                database: configService.get<string>("DB_NAME"),
-                synchronize: true,
-                models: [__dirname + "/**/*.entity{.ts,.js}"],
-            }),
-            inject: [ConfigService]
-        }),
-        MailerModule.forRoot({
-            transport: {
-                service: process.env.MAIL_SERVICE,
-                port: parseInt(process.env.MAIL_PORT),
-                auth: {
-                    user: process.env.MAIL_USER,
-                    pass: process.env.MAIL_PASS,
-                },
-            },
-            defaults: {
-                from: `<${process.env.MAIL_USER}>`,
-            },
-            template: {
-                dir: path.resolve(__dirname, '../templates'),
-                adapter: new EjsAdapter(),
-            },
-        }),
+            inject: [ConfigService],
+            useFactory: (configService: ConfigService): ThrottlerOptions[] => [
+              {
+                ttl: configService.get<number>('THROTTLE_TTL', 60000), // Time-to-live for throttling (default: 60000ms)
+                limit: configService.get<number>('THROTTLE_LIMIT', 15), // Maximum number of requests allowed (default: 15)
+              },
+            ],
+          }),
         MailerModule.forRootAsync({
             imports: [ConfigModule],
             useFactory: (configService: ConfigService) => ({
@@ -76,16 +69,30 @@ import { AuthModule } from 'auth/auth.module';
             }),
             inject: [ConfigService],
         }),
+        CacheModule,
+        BusinessValidationModule,
+        LoggerModule,
+        DbModule,
+        AuthModule,
         BackgroundImgModule,
         PaintingModule,
         NewsModule,
-        AuthModule,
         UserModule,
     ],
     controllers: [AppController],
     providers: [
         AppService,
-        JwtService,
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_GUARD, useClass: AuthGuard },
+
+        { provide: APP_FILTER, useClass: ThrottlerLogFilter },
+        { provide: APP_FILTER, useClass: DBQueryFilter },
+        { provide: APP_FILTER, useClass: MulterFilter },
+        { provide: APP_FILTER, useClass: GlobalErrorsFilter },
+
+        { provide: APP_INTERCEPTOR, useClass: LoggingInterceptor },
+        { provide: APP_INTERCEPTOR, useClass: CacheInterceptor },
     ],
+    exports: [ConfigModule, ThrottlerModule]
 })
 export class AppModule { }

@@ -1,25 +1,41 @@
-import { Column, Model, Table } from 'sequelize-typescript';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
-@Table
-export default class News extends Model {
-    @Column
+@Entity()
+export default class News {
+    @PrimaryGeneratedColumn()
+    id: number;
+
+    @Column()
     title: string;
 
-    @Column
+    @Column()
     rusTitle: string;
 
-    @Column
+    @Column()
     estTitle: string;
 
-    @Column
+    @Column()
     text: string;
 
-    @Column
+    @Column()
     rusText: string;
 
-    @Column
+    @Column()
     estText: string;
 
-    @Column
+    @Column()
     poster: string;
+
+    @CreateDateColumn({
+        type: 'timestamp',
+        default: () => 'CURRENT_TIMESTAMP',
+    })
+    createdAt: Date;
+
+    @UpdateDateColumn({
+        type: 'timestamp',
+        default: () => 'CURRENT_TIMESTAMP',
+        onUpdate: 'CURRENT_TIMESTAMP',
+    })
+    updatedAt: Date;
 }

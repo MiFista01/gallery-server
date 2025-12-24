@@ -10,16 +10,57 @@
     "target": "ES2021",
     "sourceMap": true,
     "outDir": "./dist",
-    "baseUrl": "./src",
+    "baseUrl": "./",
     "paths": {
+      "@constants": [
+        "src/configs/const"
+      ],
+      "@types": [
+        "src/configs/types"
+      ],  
+      "@func": [
+        "src/configs/func"
+      ],
+      "@utils": [
+        "src/utils"
+      ],
+      "@entities": [
+        "src/entities"
+      ],
+      "@helpers": [
+        "src/helpers"
+      ],
+      "@entities-lite": [
+        "src/entities-lite"
+      ],
+      "@cron":[
+        "src/configs/cron"
+      ],
       "@decorators": [
-        "decorators"
+        "src/decorators"
+      ],
+      "@validators": [
+        "src/validators"
+      ],
+      "@pipes": [
+        "src/pipes"
       ],
       "@interceptors": [
-        "interceptors"
-      ]
+        "src/interceptors"
+      ],
+      "@filters": [
+        "src/filters"
+      ],
+      "@dtos": [
+        "src/configs/dtos"
+      ],
+      "@guards": [
+        "src/guards"
+      ],
+      "@swagger": [
+        "src/configs/swagger"
+      ],
     },
-    "moduleResolution": "node",
     "incremental": true,
     "skipLibCheck": true,
     "strictNullChecks": false,

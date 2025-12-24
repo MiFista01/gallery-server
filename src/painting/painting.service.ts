@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { CreatePaintingDto } from './dto/create-painting.dto';
 import { UpdatePaintingDto } from './dto/update-painting.dto';
-import  Painting  from './entities/painting.entity';
-import { InjectModel } from '@nestjs/sequelize';
+import Painting from './entities/painting.entity';
+import { InjectRepository } from '@nestjs/typeorm';
 import * as fs from 'fs';
 import { MailerService } from '@nestjs-modules/mailer';
+import { Repository } from 'typeorm';
+import { DefaultCRUDService } from 'src/abstracts/defaultCRUD';
 interface Order {
     name: string;
     lastName: string;
@@ -20,77 +22,62 @@ interface FullOrder {
     painting: UpdatePaintingDto;
 }
 @Injectable()
-export class PaintingService {
+export class PaintingService extends DefaultCRUDService
+<
+    Painting,
+    any,
+    any,
+    any,
+    any
+> {
     constructor(
-        @InjectModel(Painting)
-        private readonly painting: typeof Painting,
+        @InjectRepository(Painting)
+        private readonly paintingRep: Repository<Painting>,
         private readonly mailerService: MailerService,
-    ) {}
-    async create(createPaintingDto: CreatePaintingDto, fileName: string) {
-        return await this.painting.create({
+    ) {
+        super(paintingRep);
+    }
+    async createPaining(createPaintingDto: CreatePaintingDto, fileName: string) {
+        return await this.paintingRep.create({
             ...createPaintingDto,
             imgPath: fileName,
         });
     }
-
-    async findAll(options: any = {}) {
-        return await this.painting.findAll(options);
-    }
-
-    async findOne(id: number) {
-        return await this.painting.findByPk(id);
-    }
-
-    async update(id: number, updatePaintingDto: UpdatePaintingDto) {
-        console.log(updatePaintingDto);
-        const painting = await this.painting.findByPk(id);
-        if (painting) {
-            if (updatePaintingDto.imgPath) {
-                if (
-                    fs.existsSync(`public/imgs/paintings/${painting.imgPath}`)
-                ) {
-                    await fs.promises.unlink(
-                        `public/imgs/paintings/${painting.imgPath}`,
-                    );
+    async updatePainting(id: number, updatePaintingDto: UpdatePaintingDto, imgPath?: string) {
+        return await this.paintingRep.manager.transaction(async (manager) => {
+            const painting = await this.paintingRep.findOne({ where: { id } });
+            if (painting) {
+                if (imgPath) {
+                    if (
+                        fs.existsSync(`public/imgs/paintings/${painting.imgPath}`)
+                    ) {
+                        await fs.promises.unlink(
+                            `public/imgs/paintings/${painting.imgPath}`,
+                        );
+                    }
                 }
+                await super.update(
+                    id,
+                    {
+                        ...updatePaintingDto,
+                        imgPath: imgPath || painting.imgPath
+                    },
+                    manager
+                );
+                return this.getRepo(manager).findOne({ where: { id } });
             }
-            await painting.update({ ...updatePaintingDto });
-            await painting.save();
-            return painting;
-        }
-        return false;
+        });
     }
 
     async remove(id: number) {
-        const painting = await this.painting.findByPk(id);
-        if (painting) {
-            if (fs.existsSync(`public/imgs/news/${painting.imgPath}`)) {
-                fs.unlinkSync(`public/imgs/news/${painting.imgPath}`);
+        return await this.paintingRep.manager.transaction(async (manager) => {
+            const painting = await this.paintingRep.findOne({ where: { id } });
+            if (painting) {
+                if (fs.existsSync(`public/imgs/news/${painting.imgPath}`)) {
+                    fs.unlinkSync(`public/imgs/news/${painting.imgPath}`);
+                }
+                await super.remove(id, manager);
             }
-            await painting.destroy();
-            return true;
-        }
-        return false;
-    }
-    async sendOrder(body: FullOrder) {
-        for (let i of Object.keys(body.order) as (keyof Order)[]) {
-            if (!body.order[i] && i != 'wishes') {
-                return [false, `Sa ei täitnud välja nime "${i}" all`];
-            }
-        }
-        const painting = await this.painting.findByPk(body.painting.id);
-        if (!painting) {
-            return [false, `Maali meie andmebaasist ei leitud`];
-        }
-        await this.mailerService.sendMail({
-            to: process.env.MAIL_USER,
-            subject: `Maali pealkirjale "${body.painting.title}" on tehtud tellimus`,
-            template: 'confirm',
-            context: {
-                ...body,
-            },
         });
-        await painting.increment('orderCount', { by: 1 });
-        return [true, 'Tellimus edukalt vastu võetud'];
     }
 }

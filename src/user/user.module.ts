@@ -1,12 +1,12 @@
 import { Module } from '@nestjs/common';
 import { UserService } from './user.service';
 import { UserController } from './user.controller';
-import  User  from './entities/user.entity';
-import { SequelizeModule } from '@nestjs/sequelize';
+import { User } from './entities/user.entity';
+import { TypeOrmModule } from '@nestjs/typeorm';
 
 @Module({
     imports: [
-        SequelizeModule.forFeature([
+        TypeOrmModule.forFeature([
             User,
         ])],
     controllers: [UserController],
@@ -15,4 +15,4 @@ import { SequelizeModule } from '@nestjs/sequelize';
         UserService,
     ],
 })
-export class UserModule {}
+export class UserModule { }

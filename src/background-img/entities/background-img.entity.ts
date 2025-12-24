@@ -1,10 +1,13 @@
-import { Column, Model, Table } from 'sequelize-typescript';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
-@Table
-export default class BackgroundImg extends Model {
-    @Column
+@Entity()
+export default class BackgroundImg {
+    @PrimaryGeneratedColumn()
+    id: number;
+
+    @Column()
     path: string;
 
-    @Column
+    @Column()
     status: boolean;
 }

@@ -1,46 +1,59 @@
-import { Column, DataType, Model, Table } from 'sequelize-typescript';
+import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from 'typeorm';
 
-@Table
-export default class Painting extends Model {
-    @Column
+@Entity()
+export default class Painting {
+    @PrimaryGeneratedColumn()
+    id: number;
+
+    @Column()
     title: string;
 
-    @Column
+    @Column()
     rusTitle: string;
 
-    @Column
+    @Column()
     estTitle: string;
 
-    @Column
+    @Column()
     des: string;
 
-    @Column
+    @Column()
     rusDes: string;
 
-    @Column
+    @Column()   
     estDes: string;
 
-    @Column
+    @Column()
     imgPath: string;
 
-    @Column
+    @Column()
     size: string;
 
     @Column({
-        type: DataType.INTEGER,
-        defaultValue: 0,
+        default: 0,
     })
     price: number;
 
     @Column({
-        type: DataType.INTEGER,
-        defaultValue: 0,
+        default: 0,
     })
     orderCount: number;
 
     @Column({
-        type: DataType.INTEGER,
-        defaultValue: 0,
+        default: 0,
     })
     rating: number;
+
+    @CreateDateColumn({
+        type: 'timestamp',
+        default: () => 'CURRENT_TIMESTAMP',
+    })
+    createdAt: Date;
+
+    @UpdateDateColumn({
+        type: 'timestamp',
+        default: () => 'CURRENT_TIMESTAMP',
+        onUpdate: 'CURRENT_TIMESTAMP',
+    })
+    updatedAt: Date;
 }
